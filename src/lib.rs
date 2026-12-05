@@ -37,6 +37,14 @@ fn start() {
         .init();
 }
 
+/// Handles every incoming request by logging it and dispatching to the matching route.
+///
+/// Routes are `/` and `/id` (plain-text client IP), `/json` (client IP as JSON),
+/// `/more` (plain-text IP with User-Agent, Cloudflare connection and location details,
+/// and region headers; the `Timezone` line is omitted when Cloudflare supplies no
+/// timezone), `/more-json` (JSON equivalent of the extra details) and `/version`
+/// (crate version and git hash). Every route is wrapped in `checked`, which rate-limits
+/// requests per client IP.
 #[event(fetch)]
 pub async fn main(req: Request, env: Env, _ctx: worker::Context) -> Result<Response> {
     log_request(&req);
@@ -86,7 +94,9 @@ pub async fn main(req: Request, env: Env, _ctx: worker::Context) -> Result<Respo
                 if let Some(organization) = cf.as_organization() {
                     more.push_str(&format!("\nOrganization: {organization}"));
                 }
-                more.push_str(&format!("\nTimezone: {}", cf.timezone_name()));
+                if let Some(timezone) = cf.timezone_name() {
+                    more.push_str(&format!("\nTimezone: {timezone}"));
+                }
                 if let Some(coordinates) = cf.coordinates() {
                     let (longitude, latitude) = coordinates;
                     more.push_str(&format!("\nLongitude: {longitude}"));
