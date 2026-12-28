@@ -6,3 +6,7 @@ updates:
       interval: "weekly"
     ignore:
       - dependency-name: "wasm-bindgen"
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
